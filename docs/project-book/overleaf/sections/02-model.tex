@@ -20,7 +20,13 @@ For \(M\) read slots and \(N\) encoded positions, the core handles \(L=MN\) toke
 
 A token belongs to both a read slot and an encoded position. Read-slot scores are combined at the same encoded position. The returned logit is an unscaled score in the sense that no sigmoid is applied by the core. In the binary verification export, a nonnegative logit maps to decision \(1\), and a negative logit to \(0\). A score is attached to an encoded position, so the 144 output logits in the trained example are not 144 user-message bits.
 
-\aside{Example boundary}{A human can describe the input as an imperfect read. The host interface sees a stream of fixed-point feature words and one padding flag per token. The original read lengths do not set the hardware transfer count.}
+\subsection{One captured token}
+Sample 0, read 0, position 0 has token index \(t=0\) and a clear padding flag. The converter reads the exported feature and mask CSV. It sorts the 27 window-feature columns by name and sends them in that order. For each floating-point feature \(f_j\), it computes
+\[
+ q_j=\operatorname{clip}_{[-32768,32767]}
+      \bigl(\operatorname{round}_{\mathrm{nearest,even}}(1024f_j)\bigr).
+\]
+The first 27 words in the captured \code{frame.json} are zero except for zero-based lanes 13--15, which are all 26. Each 26 represents \(26/1024=0.025390625\). These are the captured integer words and their represented values. The host streams them as feature words 0--26. The padding flag goes in the mask stream. See the dated run and export bundle \cite{rtlsim,labbundle}.
 \clearpage
 
 \section{Software reference and checkpoint handoff}
@@ -32,7 +38,7 @@ The team worked from the released BCJRFormer PyTorch implementation and configur
 Item & Trained-frame value & Interpretation\\ \midrule
 Model shape \shapeDims & \trained & One read slot, 144 encoded positions, eight heads, six layers\\
 Features & \(144\times27=3{,}888\) words & Flattened prepared tokens for one frame\\
-Padding flags & 144 bits & One per token, all clear in the reported frame\\
+Padding flags & 144 bits & One per token, all clear in all ten frames\\
 Parameter image & \(687{,}991\) words & Quantized, ordered trained parameters\\
 Logits & 144 words & One raw score per encoded position\\
 \bottomrule
@@ -42,12 +48,14 @@ Logits & 144 words & One raw score per encoded position\\
 \subsection{Why there are two software references}
 PyTorch floating-point inference describes the trained model at ordinary software precision. A separate integer reference evaluates the hardware computation, including intermediate representation changes, approximations, rounding, and saturation. Its output at a position is the expected signed word that the RTL test compares exactly. Rounding only the final PyTorch score would leave out earlier quantization and approximation, so it would be an unsuitable exact RTL oracle.
 
-\begin{diagram}{7mm}
-\node[port,text width=30mm] (in) {Checkpoint and\\prepared frame};
-\node[box,text width=35mm,right=13mm of in,yshift=8mm] (f) {Floating-point\\PyTorch reference};
-\node[core,text width=35mm,right=13mm of in,yshift=-8mm] (q) {Independent\\integer reference};
-\node[port,text width=31mm,right=12mm of q] (w) {Expected signed\\RTL output words};
-\draw[edge] (in.east)--(f.west);\draw[edge] (in.east)--(q.west);\draw[edge] (q)--(w);
-\end{diagram}
-\capof{fig:software}{Reference paths from a common software export. Exact RTL matching uses the integer branch.}
+{\smalltbl
+\begin{tabularx}{\linewidth}{@{}P{34mm}YY@{}}
+\toprule
+Path & Inputs & Use of outputs\\ \midrule
+PyTorch & Original checkpoint, floating-point windowed features, mask & Baseline logits and decoded decisions\\
+Fixed-point Python & Quantized parameter image, F10 features, same mask & Expected integer logits; compare decisions with PyTorch\\
+SystemVerilog RTL & Same quantized inputs via host handshakes & Exact word-by-word and index comparison with Python\\
+\bottomrule
+\end{tabularx}}
+\source{Comparison with transmitted bits would measure decoding accuracy. The two cross-implementation comparisons here measure numerical agreement and RTL correctness \cite{rtlsim,backend}.}
 \clearpage

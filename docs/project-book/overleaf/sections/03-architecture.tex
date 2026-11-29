@@ -6,22 +6,26 @@ The \code{bcjrformer_core} top level admits one inference frame at a time. The h
 \node[core,text width=45mm,right=of h] (c) {Frame controller\\\code{core_ctrl}};
 \node[port,text width=38mm,right=of c] (o) {Host\\logits and status};
 \draw[signal] (h)--(c);\draw[signal] (c)--(o);
-\node[box,text width=22mm,below=13mm of h,xshift=-1mm] (s1) {1 Embedding};
-\node[box,text width=20mm,right=of s1] (s2) {2 Position};
-\node[core,text width=21mm,right=of s2] (s3) {3 Encoder};
-\node[box,text width=21mm,right=of s3] (s4) {4 Projection};
-\node[box,text width=25mm,right=of s4] (s5) {5 Aggregation};
+\node[box,text width=22mm,below=13mm of h,xshift=-1mm] (s1) {1 Embedding\\{\scriptsize Norm / linear}};
+\node[box,text width=20mm,right=of s1] (s2) {2 Position\\{\scriptsize Position add}};
+\node[core,text width=21mm,right=of s2] (s3) {3 Encoder\\{\scriptsize Shared engines}};
+\node[box,text width=21mm,right=of s3] (s4) {4 Projection\\{\scriptsize Shared linear}};
+\node[box,text width=25mm,right=of s4] (s5) {5 Aggregation\\{\scriptsize Reciprocal}};
 \draw[edge] (s1)--(s2);\draw[edge] (s2)--(s3);\draw[edge] (s3)--(s4);\draw[edge] (s4)--(s5);
 \draw[semithick,color=DeepTeal] (c.south)--++(0,-6mm) -| (s1.north);
 \draw[semithick,color=DeepTeal] (c.south)--++(0,-6mm) -| (s5.north);
 \foreach \name in {s2,s3,s4}{\draw[semithick,color=DeepTeal] (\name.north)--++(0,7mm);}
-\node[core,text width=48mm,below=12mm of s2,xshift=-8mm] (m) {Shared memory fabric\\parameter and scratch banks};
-\node[box,text width=48mm,right=12mm of m] (e) {Shared compute\\LayerNorm, linear, dot, MAC};
-\draw[data] (e)--(m);
-\draw[data] (s1.south)--++(0,-6mm) -| (m.north);
-\draw[data] (s5.south)--++(0,-6mm) -| (m.north);
+\coordinate (bus) at ([yshift=-7mm]s3.south);
+\draw[semithick,color=Fog] (s1.south |- bus)--(s5.south |- bus);
+\foreach \name in {s1,s2,s3,s4,s5}{
+  \draw[semithick,color=Fog] (\name.south)--(\name.south |- bus);
+}
+\node[core,text width=51mm,below=14mm of s2,xshift=-4mm] (m) {Shared memory fabric\\parameter and scratch banks};
+\node[box,text width=60mm,right=9mm of m] (e) {Shared compute services\\Norm, linear, dot, nonlinear};
+\draw[data] (m.north |- bus)--(m.north);
+\draw[data] (e.west)--(m.east);
 \end{diagram}
-\capof{fig:architecture}{Functional view of the core. Horizontal stage arrows show scheduling order. The data handoff uses scratch banks, and individual command channels connect the controller to all five stages. See the detailed maintained schematic in \cite{rtlrepo}.}
+\capof{fig:architecture}{Teal arrows between stages show execution order. Gray links show access to parameter and scratch storage, including through shared services. Embedding uses normalization and linear projection. The position stage accesses learned vectors and updates scratch. The encoder uses the shared compute engines, projection uses the shared linear service, and aggregation uses the reciprocal service for the mean \cite{rtlrepo}.}
 
 {\smalltbl
 \begin{tabularx}{\linewidth}{@{}P{29mm}P{46mm}Y@{}}
@@ -81,6 +85,22 @@ X_{\mathrm{next}} &= R+\FFN(V_f),\\
 \FFN(v) &= W_2\,\operatorname{GELU}(W_1 v+b_1)+b_2. &&
 \end{align}
 The feed-forward network expands \(D\to 4D\), applies GELU, and projects \(4D\to D\). The first skip connection preserves \(X\) until the attention result is ready. The second preserves \(R\) until the feed-forward service finishes. Each displayed residual sum is followed by the appropriate representation conversion in hardware.
+
+\begin{diagram}{3mm}
+\node[port] (x) {\(X\)};
+\node[box,right=of x] (l1) {LN};
+\node[core,right=of l1] (a) {Attention};
+\node[box,right=of a] (r) {\(+\)};
+\node[box,right=of r] (l2) {LN};
+\node[core,right=of l2] (f) {FFN};
+\node[box,right=of f] (y) {\(+\)};
+\node[port,right=of y] (o) {\(X_{\mathrm{next}}\)};
+\foreach \from/\to in {x/l1,l1/a,a/r,r/l2,l2/f,f/y,y/o}
+  \draw[edge] (\from)--(\to);
+\draw[signal] (x.north)--++(0,4mm)-|(r.north);
+\draw[signal] (r.south)--++(0,-4mm)-|(y.south);
+\end{diagram}
+\capof{fig:encoder-block}{One pre-normalized encoder block. The two bypasses carry \(X\) and \(R\) into their respective residual additions.}
 
 \subsection{One row of one attention head}
 Each head projects normalized tokens to queries \(q_i\), keys \(k_j\), and values \(v_j\). For an ordinary query, the stable softmax formulation is
