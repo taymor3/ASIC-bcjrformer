@@ -4,6 +4,7 @@
 
 - [Read the PDF](BCJRFormer-ASIC-Project-Book.pdf).
 - [Download the standalone HTML presentation](BCJRFormer-ASIC-Technical-Review.html) and open it in a browser.
+- [Read the Hebrew speaker notes and presenter assignments](BCJRFormer-Hebrew-Speaker-Notes.html).
 - [Download the Overleaf ZIP](BCJRFormer-ASIC-Overleaf.zip) or browse the [editable LaTeX source](overleaf/main.tex). In Overleaf, choose **New Project → Upload Project** and select the ZIP.
 - [Read the independently reviewed plan](BCJRFormer-Project-Book-Plan.md).
 
