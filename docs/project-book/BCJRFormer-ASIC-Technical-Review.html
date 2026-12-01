@@ -240,8 +240,10 @@ tr.warm th,tr.warm td{background:#faede4}
 .report-grid pre{white-space:pre-wrap;font:23px/1.5 Consolas,monospace;margin:24px 0 0;color:#203942}
 .slide[data-kind="floorplan"] .visual{justify-content:flex-start;gap:13px}
 .mac-views{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;min-width:0}
-.floorplan-view{flex:none;height:306px}
-.floorplan-view .technical{height:306px}
+.floorplan-layout{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:31px;min-height:0}
+.floorplan-view{display:block;width:100%;height:564px}
+.floorplan-evidence.floorplan-reports{grid-template-columns:1fr;gap:18px}
+.floorplan-reports .visual-note{text-align:left}
 .layout-shot{margin:0;min-width:0}
 .layout-shot img{display:block;width:100%;height:270px;object-fit:contain;background:#101110;border-radius:6px}
 .layout-shot figcaption{font-size:21px;line-height:1.25;text-align:center;color:var(--muted);margin-top:7px}
@@ -759,19 +761,18 @@ function draw(v){
     ["Trained RTL","27","1","144","96","8","6"],["Small physical","2","2","2","2","1","2"]],["good","warm"])+
     cards([["Trained run","Exact functional comparison"],["Small run","Tower FS120 · 180 nm"],["Small memories","0 SRAM macros"]],"results");
   if(v.type==="floorplan"){
-    const picture='<svg x="582" y="58" width="436" height="436" viewBox="345 20 815 812" overflow="hidden">'+
-      '<image href="'+FLOORPLAN_CAPTURE+'" x="0" y="0" width="1500" height="846" preserveAspectRatio="none"/></svg>';
-    const diagram=svg(
-      '<rect x="580" y="56" width="440" height="440" rx="5" fill="#101110" stroke="'+tone.teal+'" stroke-width="4"/>'+picture+
-      label(800,37,"Clock / reset · north",28,tone.ink,'text-anchor="middle"')+
-      label(800,532,"Features + mask · south",28,tone.ink,'text-anchor="middle"')+
-      label(248,253,"Weights · west",29,tone.ink,'font-weight="700"')+path("M443 262 H566","red")+
-      label(1110,247,"Output · east",29,tone.ink,'font-weight="700"')+path("M1034 263 H1190","data")+
-      box(34,330,447,126,"Core dimensions","5.142 × 5.135 mm","teal")+
-      box(1122,330,445,126,"Ring metals","M3 horizontal · M4 vertical"),
-      "Innovus routed small core inside an annotated floorplan outline, with four interface pin groups",545);
-    return '<div class="floorplan-view">'+diagram+'</div>'+
-      '<div class="floorplan-evidence">'+[
+    const picture='<svg x="164" y="44" width="482" height="482" viewBox="345 20 815 812" overflow="hidden">'+
+      '<image href="'+FLOORPLAN_CAPTURE+'" width="1500" height="846" preserveAspectRatio="none"/></svg>';
+    const diagram='<svg class="floorplan-view" viewBox="0 0 810 581" role="img" aria-label="Innovus screenshot inside the core outline with the four interface edges labeled">'+
+      '<rect x="162" y="42" width="486" height="486" rx="5" fill="#101110" stroke="'+tone.teal+'" stroke-width="4"/>'+picture+
+      label(405,27,"Clock / reset · north",23,tone.ink,'text-anchor="middle"')+
+      label(405,558,"Features + mask · south",23,tone.ink,'text-anchor="middle"')+
+      label(4,251,"Weights · west",20,tone.ink,'font-weight="700"')+
+      label(667,251,"Output · east",20,tone.ink,'font-weight="700"')+
+      '<path d="M50 268 H152 M655 268 H755" stroke="'+tone.teal+'" stroke-width="3"/>'+
+      '<path d="m152 268 -11 -6 v12 z m603 0 -11 -6 v12 z" fill="'+tone.teal+'"/></svg>';
+    return '<div class="floorplan-layout">'+diagram+
+      '<div class="floorplan-evidence floorplan-reports">'+[
         ["Floorplan and initial placement",[
           ["Core box (µm)","(20.16, 20.16) to (5162.08, 5155.36)"],
           ["Placement","730,967 placed · 0 unplaced · 49.99% density"],
@@ -784,8 +785,8 @@ function draw(v){
           ["Final connectivity","No problems or warnings"]
         ]]
       ].map(([title,rows])=>'<article><h3>'+esc(title)+'</h3><dl>'+rows.map(([label,value])=>
-        '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl></article>').join("")+'</div>'+
-      '<p class="visual-note">Values summarized from the <a href="'+esc(HANDOFF)+'">backend handoff</a> · Power consumption, IR drop and electromigration remain unverified.</p>';
+        '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl></article>').join("")+
+      '<p class="visual-note">Values summarized from the <a href="'+esc(HANDOFF)+'">backend handoff</a> · Power consumption, IR drop and electromigration remain unverified.</p></div></div>';
   }
   if(v.type==="reports")return '<div class="report-grid">'+[
     ["20 ns · area report","bcjr-small-area.rpt",["Mapped area: 1,174,109.50","Macros: 0"]],
