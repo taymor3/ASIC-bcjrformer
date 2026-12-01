@@ -239,9 +239,9 @@ tr.warm th,tr.warm td{background:#faede4}
 .report-grid span{color:var(--teal);font-family:Consolas,monospace;font-size:22px}
 .report-grid pre{white-space:pre-wrap;font:23px/1.5 Consolas,monospace;margin:24px 0 0;color:#203942}
 .slide[data-kind="floorplan"] .visual{justify-content:flex-start;gap:13px}
-.floorplan-views,.mac-views{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;min-width:0}
-.floorplan-views{height:306px}
-.floorplan-views .technical{height:294px}
+.mac-views{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;min-width:0}
+.floorplan-view{flex:none;height:306px}
+.floorplan-view .technical{height:306px}
 .layout-shot{margin:0;min-width:0}
 .layout-shot img{display:block;width:100%;height:270px;object-fit:contain;background:#101110;border-radius:6px}
 .layout-shot figcaption{font-size:21px;line-height:1.25;text-align:center;color:var(--muted);margin-top:7px}
@@ -505,7 +505,7 @@ slide(5,"What the synthesis reports show",[
 slide(5,"Floorplan, metal and placement",[
  "Tower 180 nm small core · floorplan and power-grid evidence"
 ], {type:"floorplan"},
-"The plan view is reconstructed from the book and handoff. The floorplan numbers describe the small core at initial placement. Point out the 142 core boundary pins and the VDD/VSS rings. The special-routing counts are from initial power routing. The final special-connectivity check reported no problems or warnings. Static and dynamic power, IR drop, and electromigration remain unverified.", ["Project book · p. 18 and backend handoff",HANDOFF]);
+"The Innovus screenshot sits inside the annotated core outline. The labels use the pin plan recorded in the backend handoff. The floorplan numbers describe the small core at initial placement. Point out the 142 core boundary pins and the VDD/VSS rings. The special-routing counts are from initial power routing. The final special-connectivity check reported no problems or warnings. Static and dynamic power, IR drop, and electromigration remain unverified.", ["Project book · p. 18 and backend handoff",HANDOFF]);
 slide(5,"CTS, route and repair",[
  "Clock tree: 8,801 sinks",
  "Antenna repair: 94 violations to zero"
@@ -759,22 +759,18 @@ function draw(v){
     ["Trained RTL","27","1","144","96","8","6"],["Small physical","2","2","2","2","1","2"]],["good","warm"])+
     cards([["Trained run","Exact functional comparison"],["Small run","Tower FS120 · 180 nm"],["Small memories","0 SRAM macros"]],"results");
   if(v.type==="floorplan"){
-    let grid="";
-    for(let i=0;i<13;i++) grid+='<path d="M440 '+(151+i*19)+' H927" stroke="#bfd2cb" stroke-width="4"/>';
-    const rect=(x,y,w,h,fill,stroke,sw)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
-    const diagram=svg(rect(373,80,625,360,tone.white,tone.teal,3)+rect(423,122,525,278,tone.pale,tone.line,2)+grid+
-      '<path d="M414 110 H958 M414 412 H958" stroke="'+tone.red+'" stroke-width="8"/>'+
-      '<path d="M412 112 V409 M958 112 V409" stroke="'+tone.teal+'" stroke-width="8"/>'+
-      label(552,54,"Clock / reset · north",27,tone.ink)+label(490,488,"Features + mask · south",27,tone.ink)+
-      label(25,223,"Weights · west",28,tone.ink,'font-weight="700"')+path("M245 239 H360","red")+
-      label(1035,217,"Output · east",28,tone.ink,'font-weight="700"')+path("M1005 233 H1166","data")+
-      box(1156,42,412,133,"917 placement rows","142 core signal pins","teal")+
-      box(1156,291,412,132,"Ring metals","M3 horizontal · M4 vertical")+
-      label(436,527,"Core footprint: 5.142 × 5.135 mm · schematic",21,tone.gray),
-      "Schematic floorplan showing interface pin groups and power ring layers",545);
-    return '<div class="floorplan-views">'+diagram+
-      layoutShot(FLOORPLAN_CAPTURE,"Innovus full-core layout with routing and pins visible",
-        "Innovus view of the small core with routing visible")+'</div>'+
+    const picture='<svg x="582" y="58" width="436" height="436" viewBox="345 20 815 812" overflow="hidden">'+
+      '<image href="'+FLOORPLAN_CAPTURE+'" x="0" y="0" width="1500" height="846" preserveAspectRatio="none"/></svg>';
+    const diagram=svg(
+      '<rect x="580" y="56" width="440" height="440" rx="5" fill="#101110" stroke="'+tone.teal+'" stroke-width="4"/>'+picture+
+      label(800,37,"Clock / reset · north",28,tone.ink,'text-anchor="middle"')+
+      label(800,532,"Features + mask · south",28,tone.ink,'text-anchor="middle"')+
+      label(248,253,"Weights · west",29,tone.ink,'font-weight="700"')+path("M443 262 H566","red")+
+      label(1110,247,"Output · east",29,tone.ink,'font-weight="700"')+path("M1034 263 H1190","data")+
+      box(34,330,447,126,"Core dimensions","5.142 × 5.135 mm","teal")+
+      box(1122,330,445,126,"Ring metals","M3 horizontal · M4 vertical"),
+      "Innovus routed small core inside an annotated floorplan outline, with four interface pin groups",545);
+    return '<div class="floorplan-view">'+diagram+'</div>'+
       '<div class="floorplan-evidence">'+[
         ["Floorplan and initial placement",[
           ["Core box (µm)","(20.16, 20.16) to (5162.08, 5155.36)"],
