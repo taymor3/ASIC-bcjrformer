@@ -1,6 +1,6 @@
 # BCJRFormer ASIC project book
 
-**20-page draft for internal review.** The report follows the selection of the BCJRFormer paper, the software reference, the five-stage architecture and RTL microarchitecture, and the available RTL simulation, synthesis, and post-route implementation evidence.
+The 20-page project book covers the selection of the BCJRFormer paper, the software reference, the five-stage architecture and RTL microarchitecture, and the available RTL simulation, synthesis, and post-route implementation evidence.
 
 - [Read the PDF](BCJRFormer-ASIC-Project-Book.pdf).
 - [Download the standalone HTML presentation](BCJRFormer-ASIC-Technical-Review.html) and open it in a browser.
